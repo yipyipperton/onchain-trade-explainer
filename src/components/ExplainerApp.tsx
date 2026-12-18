@@ -53,7 +53,10 @@ export function ExplainerApp({
   useEffect(() => {
     if (!scrollPending.current || !report) return;
     scrollPending.current = false;
-    document.getElementById("explanation")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const result = document.getElementById("explanation");
+    result?.focus({ preventScroll: true });
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    result?.scrollIntoView({ behavior: motion ? "instant" : "smooth", block: "start" });
   }, [report]);
 
   async function load(nextQuery: string, nextNetwork: NetworkChoice) {
@@ -123,55 +126,70 @@ export function ExplainerApp({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4">
-      <header className="flex items-center justify-between gap-4 py-5">
-        <div className="flex items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-card">
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
-              <path d="M3 13.5 9 3l6 10.5" fill="none" stroke="#9db6ff" strokeWidth="1.6" />
-              <path d="M5.2 10.2h7.6" stroke="#3ddc97" strokeWidth="1.6" />
+    <div className="trade-shell">
+      <a className="trade-skip" href="#trade-search">Skip to trade lookup</a>
+      <header className="trade-header">
+        <div className="trade-brand">
+          <span className="trade-brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2.5 21.5 12 12 21.5 2.5 12 12 2.5Z" stroke="currentColor" strokeWidth="1.4"/>
+              <path d="M6.5 12h11m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </span>
-          <div>
-            <p className="text-sm font-semibold tracking-tight">On-Chain Trade Explainer</p>
-            <p className="text-xs text-faint">CoW Protocol · Ethereum, Gnosis, Arbitrum, Base</p>
-          </div>
+          <span>On-Chain <span className="trade-brand-sub">Trade Explainer</span></span>
         </div>
-        <button
-          type="button"
-          onClick={() => void copyLink()}
-          className="rounded-full border border-line px-3 py-1.5 text-xs text-muted hover:border-accent hover:text-ink"
-        >
+        <button type="button" onClick={() => void copyLink()} className="trade-control" aria-live="polite">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10 13.5a4 4 0 0 0 5.7 0l4-4a4 4 0 0 0-5.7-5.7l-2.2 2.2M14 10.5a4 4 0 0 0-5.7 0l-4 4A4 4 0 0 0 10 20.2l2.2-2.2"/>
+          </svg>
           {copied ? "Link copied" : "Copy link"}
         </button>
       </header>
 
-      <main className="flex-1 pb-16">
-        <section className="pb-2">
-          <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            Any CoW order, explained in plain English.
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted sm:text-base">
-            Paste an order UID or a settlement transaction hash. The page reads the public order book and tells you
-            what was swapped, how the execution compared with the limit, what the fees were, and how the batch auction
-            kept the trade out of the public mempool.
-          </p>
+      <main className="min-w-0 flex-1 pb-12">
+        <section className="trade-hero" aria-labelledby="hero-title" data-compact={Boolean(report)}>
+          <div className="trade-hero-copy">
+            <p className="trade-eyebrow"><span aria-hidden="true"/> CoW Protocol trade explorer</p>
+            <h1 id="hero-title">See what your<br className="trade-desktop-break"/> <em>swap really did.</em></h1>
+            <p className="trade-intro">Paste a CoW order UID or settlement hash to see what traded, how it filled against the limit, and what fees you paid.</p>
+          </div>
+          {!report ? (
+            <div className="trade-diagram" aria-hidden="true">
+              <svg viewBox="0 0 420 216" fill="none">
+                <defs>
+                  <pattern id="trade-grid" width="21" height="21" patternUnits="userSpaceOnUse"><path d="M21 0H0v21" stroke="#2d413b" strokeOpacity=".62"/></pattern>
+                  <radialGradient id="trade-node-glow"><stop stopColor="#aaffc9" stopOpacity=".19"/><stop offset="1" stopColor="#aaffc9" stopOpacity="0"/></radialGradient>
+                </defs>
+                <path d="M0 0h420v216H0z" fill="url(#trade-grid)"/>
+                <circle cx="210" cy="108" r="97" fill="url(#trade-node-glow)"/>
+                <g stroke="#536e63" strokeDasharray="3 5"><circle cx="210" cy="108" r="57"/><circle cx="210" cy="108" r="77"/></g>
+                <path d="M46 61h56l35 47h147l35 47h55M46 155h56l35-47m147 0 35-47h55" stroke="#53776a" strokeWidth="1.5"/>
+                <path d="M46 108h328" stroke="#b9f8d2" strokeWidth="1.5"/>
+                <path d="m210 68 40 40-40 40-40-40 40-40Z" fill="#152e24" stroke="#b9f8d2" strokeWidth="1.8"/>
+                <path d="M192 108h36m-8-8 8 8-8 8" stroke="#b9f8d2" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <g fill="#14251f" stroke="#74a690"><circle cx="46" cy="61" r="5"/><circle cx="46" cy="155" r="5"/><circle cx="374" cy="61" r="5"/><circle cx="374" cy="155" r="5"/></g>
+                <circle cx="46" cy="108" r="5" fill="#b9f8d2"/><circle cx="374" cy="108" r="5" fill="#b9f8d2"/>
+                <g fill="#aac0b5" fontSize="10" fontFamily="monospace" letterSpacing="2"><text x="26" y="25">01 / ORDER</text><text x="255" y="198">02 / SETTLEMENT</text></g>
+              </svg>
+            </div>
+          ) : null}
         </section>
 
         <form
-          className="mt-6 rounded-2xl border border-line bg-card p-3"
+          id="trade-search" className="trade-search" aria-label="Trade lookup" aria-busy={loading}
           onSubmit={(event) => {
             event.preventDefault();
+            scrollPending.current = true;
             void load(query, network);
           }}
         >
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <label className="sm:w-44">
-              <span className="sr-only">Network</span>
+          <div className="trade-fields">
+            <label className="trade-field">
+              <span>Network</span>
               <select
                 value={network}
                 onChange={(event) => setNetwork(event.target.value as NetworkChoice)}
-                className="h-12 w-full rounded-xl border border-line bg-card-2 px-3 text-sm text-ink outline-none focus-visible:outline-2 focus-visible:outline-accent"
+                className="trade-input"
               >
                 <option value="auto">All networks</option>
                 {NETWORK_LIST.map((item) => (
@@ -181,47 +199,78 @@ export function ExplainerApp({
                 ))}
               </select>
             </label>
-            <label className="min-w-0 flex-1">
-              <span className="sr-only">Order UID or settlement transaction hash</span>
+            <label className="trade-field">
+              <span>Order UID or settlement hash</span>
               <input
                 data-testid="search-input"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="0x order UID (112 hex) or settlement tx (64 hex)"
+                placeholder="Paste a trade ID starting with 0x"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "trade-error" : undefined}
                 spellCheck={false}
                 autoCapitalize="off"
                 autoCorrect="off"
-                className="h-12 w-full rounded-xl border border-line bg-card-2 px-3 font-mono text-sm text-ink outline-none placeholder:text-faint focus-visible:outline-2 focus-visible:outline-accent"
+                className="trade-input font-mono"
               />
             </label>
             <button
               data-testid="explain-button"
               type="submit"
               disabled={loading}
-              className="h-12 rounded-xl bg-ink px-5 text-sm font-semibold text-bg disabled:opacity-60"
+              className="trade-submit"
             >
-              {loading ? "Looking up…" : "Explain"}
+              {loading ? "Looking up…" : <><span>Explain trade</span><span aria-hidden="true">↗</span></>}
             </button>
           </div>
         </form>
 
-        <div className="mt-3 flex flex-wrap gap-2">
-          {EXAMPLES.map((example) => (
-            <button
-              key={example.id}
-              type="button"
-              onClick={() => {
-                setQuery(example.query);
-                setNetwork(example.network);
-                void load(example.query, example.network);
-              }}
-              className="rounded-full border border-line bg-card px-3 py-2 text-left hover:border-accent"
-            >
-              <span className="block text-xs font-medium text-ink">{example.title}</span>
-              <span className="block text-[11px] text-faint">{example.detail}</span>
-            </button>
-          ))}
+        <div aria-live="polite">
+          {error ? (
+            <p id="trade-error" role="alert" className="mt-4 rounded-xl border border-bad/40 bg-bad-dim px-4 py-3 text-sm text-bad">
+              {error}
+            </p>
+          ) : null}
+          {loading ? <p role="status" className="trade-loading"><span aria-hidden="true" />Fetching the order book…</p> : null}
         </div>
+
+        {report ? (
+          <div id="explanation" className="trade-result" tabIndex={-1} aria-label="Trade explanation">
+            <ReportView
+              report={report}
+              aiAvailable={aiAvailable}
+              aiProvider={aiProvider}
+              aiModel={aiModel}
+              ai={ai}
+              aiLoading={aiLoading}
+              onAi={() => void onAi()}
+            />
+          </div>
+        ) : null}
+
+        <section className="trade-examples" aria-label="Example trades">
+          <p className="trade-section-label">Try a real example</p>
+          <div className="trade-example-grid">
+            {EXAMPLES.map((example, index) => (
+              <button
+                key={example.id}
+                type="button"
+                onClick={() => {
+                  scrollPending.current = true;
+                  setQuery(example.query);
+                  setNetwork(example.network);
+                  void load(example.query, example.network);
+                }}
+                disabled={loading}
+                className="trade-example"
+              >
+                <span className="trade-example-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <span className="trade-example-title">{example.title}</span>
+                <span className="trade-example-detail">{example.detail}</span>
+              </button>
+            ))}
+          </div>
+        </section>
 
         <LiveFeed
           network={network}
@@ -234,37 +283,17 @@ export function ExplainerApp({
           }}
         />
 
-        <div aria-live="polite">
-          {error ? (
-            <p role="alert" className="mt-4 rounded-xl border border-bad/40 bg-bad-dim px-4 py-3 text-sm text-bad">
-              {error}
-            </p>
-          ) : null}
-          {loading ? <p className="mt-4 text-sm text-muted">Fetching the order book…</p> : null}
-        </div>
-
-        {report ? (
-          <div id="explanation">
-            <ReportView
-              report={report}
-              aiAvailable={aiAvailable}
-              aiProvider={aiProvider}
-              aiModel={aiModel}
-              ai={ai}
-              aiLoading={aiLoading}
-              onAi={() => void onAi()}
-            />
-          </div>
-        ) : (
-          <section className="mt-10 grid gap-3 sm:grid-cols-3">
-            {FEATURES.map((feature) => (
-              <article key={feature.title} className="rounded-2xl border border-line bg-card p-4">
+        {!report ? (
+          <section aria-label="What the report shows" className="trade-features">
+            {FEATURES.map((feature, index) => (
+              <article key={feature.title} className="trade-feature">
+                <p className="trade-section-label" aria-hidden="true">0{index + 1}</p>
                 <h2 className="text-sm font-semibold text-ink">{feature.title}</h2>
                 <p className="mt-2 text-sm leading-6 text-muted">{feature.body}</p>
               </article>
             ))}
           </section>
-        )}
+        ) : null}
       </main>
 
       <footer className="flex flex-col gap-2 border-t border-line py-6 text-xs text-faint sm:flex-row sm:items-center sm:justify-between">

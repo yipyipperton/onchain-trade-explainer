@@ -22,11 +22,11 @@ function BadgeList({ badges }: { badges: Badge[] }) {
 
 function StatGrid({ stats }: { stats: Stat[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
+    <dl className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 md:grid-cols-3">
       {stats.map((stat) => (
-        <div key={stat.label} className="rounded-xl border border-line bg-card-2 px-3 py-3">
+        <div key={stat.label} className="min-w-0 rounded-xl border border-line bg-card-2 px-3 py-3">
           <dt className="text-[11px] uppercase tracking-wider text-faint">{stat.label}</dt>
-          <dd className={`mt-1 font-mono text-sm tabular-nums leading-5 ${stat.tone === "good" ? "text-good" : stat.tone === "bad" ? "text-bad" : "text-ink"}`}>
+          <dd className={`mt-1 break-words font-mono text-sm font-semibold tabular-nums leading-5 sm:text-base ${stat.tone === "good" ? "text-good" : stat.tone === "bad" ? "text-bad" : "text-ink"}`}>
             {stat.value}
           </dd>
           {stat.hint ? <p className="mt-1 text-xs leading-5 text-faint">{stat.hint}</p> : null}
@@ -57,7 +57,7 @@ function ExplanationBody({ explanation }: { explanation: Explanation }) {
       <StatGrid stats={explanation.stats} />
       <div className="space-y-4">
         {explanation.sections.map((section) => (
-          <section key={section.id}>
+          <section key={section.id} className="border-t border-line pt-4">
             <h4 className="text-sm font-semibold text-ink">{section.title}</h4>
             <div className="mt-1 space-y-2">
               {section.paragraphs.map((paragraph) => (
@@ -118,9 +118,10 @@ export function ReportView({
 }) {
   const network = NETWORKS[report.network];
   return (
-    <div data-testid="report" className="mt-8 space-y-4">
+    <div data-testid="report" className="mt-5 space-y-3">
+      <h2 className="trade-section-label">Trade report</h2>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-sm text-muted">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <span className="h-2 w-2 rounded-full" style={{ background: network.accent }} />
           <span>{report.networkName}</span>
           <span className="text-faint">·</span>
@@ -138,13 +139,13 @@ export function ReportView({
       ) : null}
 
       {report.overview ? (
-        <article className="rounded-2xl border border-line bg-card p-5">
+        <article className="trade-report-card">
           <ExplanationBody explanation={report.overview} />
         </article>
       ) : null}
 
       {report.orders.map((order, index) => (
-        <article key={order.uid} className="rounded-2xl border border-line bg-card p-5">
+        <article key={order.uid} className="trade-report-card">
           {report.orders.length > 1 ? (
             <p className="mb-3 text-xs uppercase tracking-wider text-faint">
               Order {index + 1} of {report.orders.length}
@@ -163,7 +164,7 @@ export function ReportView({
         </article>
       ))}
 
-      <section className="rounded-2xl border border-line bg-card p-5">
+      <section className="trade-report-card">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-faint">Deep dive</h2>
@@ -177,7 +178,7 @@ export function ReportView({
             type="button"
             onClick={onAi}
             disabled={aiLoading}
-            className="h-10 shrink-0 rounded-xl border border-line px-4 text-sm font-medium text-ink hover:border-accent disabled:opacity-50"
+            className="min-h-11 shrink-0 rounded-xl border border-line px-4 text-sm font-medium text-ink hover:border-accent disabled:opacity-50"
           >
             {aiLoading ? "Writing…" : aiAvailable ? "Write AI deep-dive" : "Check AI mode"}
           </button>
