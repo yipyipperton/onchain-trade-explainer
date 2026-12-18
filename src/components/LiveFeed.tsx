@@ -170,28 +170,34 @@ export function LiveFeed({
                   data-testid="live-trade"
                   onClick={() => onSelect(trade.orderUid, selected)}
                   aria-current={active ? "true" : undefined}
-                  className={`trade-feed-row ${active ? "bg-accent-dim" : ""}`}
+                  className={`trade-feed-row !grid-cols-[minmax(0,1fr)] !gap-2.5 sm:!grid-cols-[minmax(0,1fr)_auto] ${active ? "bg-accent-dim" : ""}`}
                 >
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold tabular-nums text-ink">
-                      {trade.sellAmount} {trade.sellSymbol}
-                      <span className="px-1.5 text-faint">→</span>
-                      {trade.buyAmount} {trade.buySymbol}
+                    <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:max-w-xl sm:gap-4">
+                      <span className="min-w-0">
+                        <span className="block text-[11px] font-medium text-faint">Sold</span>
+                        <span className="block break-words text-sm font-semibold tabular-nums text-ink">{trade.sellAmount} <span className="text-muted">{trade.sellSymbol}</span></span>
+                      </span>
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-accent">
+                        <path d="M5 12h14m-6-6 6 6-6 6"/>
+                      </svg>
+                      <span className="min-w-0">
+                        <span className="block text-[11px] font-medium text-faint">Received</span>
+                        <span className="block break-words text-sm font-semibold tabular-nums text-ink">{trade.buyAmount} <span className="text-muted">{trade.buySymbol}</span></span>
+                      </span>
                     </span>
-                    <span className={`mt-1 block text-xs ${surplusClass(trade.surplus)}`}>
+                    <span className={`mt-2 block text-xs tabular-nums ${surplusClass(trade.surplus)}`}>
                       {trade.surplus
                         ? `${trade.surplus}${trade.surplusPercent ? ` · ${trade.surplusPercent}` : ""} vs limit`
                         : "Surplus pending"}
                     </span>
                   </span>
-                  <span className="min-w-0 text-right">
-                    <span className="block text-xs text-muted">{when}</span>
-                    <span className="mt-1 block text-[11px] text-faint">
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-line pt-2 text-[11px] leading-4 text-faint sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
+                    <span className="text-muted">{when}</span>
+                    <span className="rounded bg-card-2 px-1.5 py-0.5">
                       {trade.batchSize > 1 ? `Batch · ${trade.batchSize}` : "Single order"}
                     </span>
-                    <span className="mt-1 block font-mono text-[11px] text-faint" title={trade.txHash}>
-                      {shortenAddress(trade.txHash)}
-                    </span>
+                    <span className="font-mono" title={trade.txHash}>{shortenAddress(trade.txHash)}</span>
                   </span>
                 </button>
               </li>
