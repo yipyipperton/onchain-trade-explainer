@@ -255,6 +255,14 @@ export function ExplainerApp({
 
         {report ? (
           <div id="explanation" className="trade-result" tabIndex={-1} aria-label="Trade explanation">
+            {/* Use document navigation so the report's local state resets on home. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a className="trade-control mb-3" href="/">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19 12H5m6-6-6 6 6 6" />
+              </svg>
+              Back to home
+            </a>
             <ReportView
               report={report}
               aiAvailable={aiAvailable}
