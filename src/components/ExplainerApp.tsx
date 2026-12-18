@@ -185,8 +185,9 @@ export function ExplainerApp({
         >
           <div className="trade-fields">
             <label className="trade-field">
-              <span>Network</span>
+              <span id="trade-network-label">Network</span>
               <select
+                aria-labelledby="trade-network-label"
                 value={network}
                 onChange={(event) => setNetwork(event.target.value as NetworkChoice)}
                 className="trade-input"
@@ -205,7 +206,7 @@ export function ExplainerApp({
                 data-testid="search-input"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Paste a trade ID starting with 0x"
+                placeholder="Paste UID or hash"
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? "trade-error" : undefined}
                 spellCheck={false}
@@ -220,7 +221,7 @@ export function ExplainerApp({
               disabled={loading}
               className="trade-submit"
             >
-              {loading ? "Looking up…" : <><span>Explain trade</span><span aria-hidden="true">↗</span></>}
+              {loading ? "Looking up…" : <><span>Explain trade</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></>}
             </button>
           </div>
         </form>
