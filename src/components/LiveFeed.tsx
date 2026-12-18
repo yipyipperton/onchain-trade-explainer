@@ -100,11 +100,11 @@ export function LiveFeed({
 
   const config = NETWORKS[selected];
   const updated = formatTimestamp(fetchedAt);
-  const live = autoRefresh && !error;
+  const live = autoRefresh && !error && Boolean(fetchedAt);
 
   return (
-    <section data-testid="live-feed" className="mt-6 overflow-hidden rounded-2xl border border-line bg-card" aria-busy={phase !== "ready"}>
-      <header className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <section data-testid="live-feed" className="trade-feed mt-6 overflow-hidden rounded-2xl border border-line bg-card" aria-busy={phase !== "ready"}>
+      <header className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <span className="relative flex h-2.5 w-2.5" aria-hidden>
@@ -113,8 +113,8 @@ export function LiveFeed({
               ) : null}
               <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${live ? "bg-good" : error ? "bg-bad" : "bg-faint"}`} />
             </span>
-            <h2 className="text-sm font-semibold text-ink">Live On-Chain Activity</h2>
-            <span className="text-[11px] uppercase tracking-wide text-faint">{live ? "Live" : autoRefresh ? "Retrying" : "Paused"}</span>
+            <h2 className="text-base font-semibold tracking-tight text-ink">Live On-Chain Activity</h2>
+            <span className="text-[11px] uppercase tracking-wide text-faint">{error ? (autoRefresh ? "Retrying" : "Unavailable") : !autoRefresh ? "Paused" : live ? "Live" : "Connecting"}</span>
           </div>
           <p className="mt-1 text-[11px] text-faint">
             {config.name}
@@ -130,7 +130,7 @@ export function LiveFeed({
               bypassNext.current = true;
               setRefreshKey((key) => key + 1);
             }}
-            className="rounded-full border border-line px-3 py-1.5 text-xs text-muted hover:border-accent hover:text-ink"
+            className="trade-control"
           >
             Refresh
           </button>
@@ -138,7 +138,7 @@ export function LiveFeed({
             type="button"
             aria-pressed={autoRefresh}
             onClick={() => setAutoRefresh((value) => !value)}
-            className={`rounded-full border px-3 py-1.5 text-xs ${autoRefresh ? "border-good/50 text-good" : "border-line text-muted"} hover:border-accent`}
+            className={`trade-control ${autoRefresh ? "text-good" : ""}`}
           >
             Auto-refresh {autoRefresh ? "on" : "off"}
           </button>
@@ -159,7 +159,7 @@ export function LiveFeed({
       ) : null}
 
       {trades.length > 0 ? (
-        <ul className="max-h-[28rem] overflow-y-auto">
+        <ul className="trade-feed-list max-h-[28rem] overflow-y-auto" aria-label="Recent settlements">
           {trades.map((trade) => {
             const active = activeQuery.trim().toLowerCase() === trade.orderUid.toLowerCase();
             const when = formatTimeAgo(trade.timestamp, now);
@@ -169,10 +169,11 @@ export function LiveFeed({
                   type="button"
                   data-testid="live-trade"
                   onClick={() => onSelect(trade.orderUid, selected)}
-                  className={`flex w-full items-start justify-between gap-3 border-b border-line px-4 py-3 text-left last:border-b-0 hover:bg-card-2 ${active ? "bg-accent-dim" : ""}`}
+                  aria-current={active ? "true" : undefined}
+                  className={`trade-feed-row ${active ? "bg-accent-dim" : ""}`}
                 >
                   <span className="min-w-0">
-                    <span className="block text-sm font-medium text-ink">
+                    <span className="block text-sm font-semibold tabular-nums text-ink">
                       {trade.sellAmount} {trade.sellSymbol}
                       <span className="px-1.5 text-faint">→</span>
                       {trade.buyAmount} {trade.buySymbol}
@@ -183,7 +184,7 @@ export function LiveFeed({
                         : "Surplus pending"}
                     </span>
                   </span>
-                  <span className="shrink-0 text-right">
+                  <span className="min-w-0 text-right">
                     <span className="block text-xs text-muted">{when}</span>
                     <span className="mt-1 block text-[11px] text-faint">
                       {trade.batchSize > 1 ? `Batch · ${trade.batchSize}` : "Single order"}
