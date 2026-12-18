@@ -1,5 +1,5 @@
 import type { AiResult, Badge, Explanation, Stat, Tone, TradeReport } from "@/lib/types";
-import { NETWORKS } from "@/lib/networks";
+import { blockExplorerTxUrl, NETWORKS, type NetworkId } from "@/lib/networks";
 
 const TONE_CLASS: Record<Tone, string> = {
   good: "bg-good-dim text-good",
@@ -99,6 +99,49 @@ function ExplanationBody({ explanation }: { explanation: Explanation }) {
   );
 }
 
+const EXPLORER_NAMES: Record<NetworkId, string> = {
+  mainnet: "Etherscan",
+  xdai: "Gnosisscan",
+  arbitrum_one: "Arbiscan",
+  base: "BaseScan",
+};
+
+function SettlementLinks({ network, hashes }: { network: NetworkId; hashes: string[] }) {
+  const transactions = [...new Set(hashes.filter((hash) => /^0x[0-9a-f]{64}$/i.test(hash)).map((hash) => hash.toLowerCase()))];
+  const explorer = EXPLORER_NAMES[network];
+
+  return (
+    <section className="rounded-xl border border-line bg-card px-3 py-3 sm:px-4" aria-labelledby="settlement-title">
+      <h3 id="settlement-title" className="trade-section-label">On-chain settlement</h3>
+      {transactions.length ? (
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {transactions.map((hash) => (
+            <li key={hash} className="min-w-0">
+              <a
+                href={blockExplorerTxUrl(network, hash)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`View transaction ${hash} on ${explorer} (opens in a new tab)`}
+                className="trade-control flex w-full min-w-0 !justify-between !border-accent/30 !text-accent"
+              >
+                <span className="min-w-0 py-2">
+                  <span className="block font-semibold">View on {explorer}</span>
+                  <span className="block font-mono text-xs text-muted" title={hash}>{hash.slice(0, 10)}…{hash.slice(-8)}</span>
+                </span>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                  <path d="M13 5h6v6m0-6-9 9m6-1v6H5V8h6"/>
+                </svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-muted">No settlement transaction was returned for this order.</p>
+      )}
+    </section>
+  );
+}
+
 export function ReportView({
   report,
   aiAvailable,
@@ -131,6 +174,8 @@ export function ReportView({
         </div>
         <p className="font-mono text-[11px] text-faint">Fetched {report.fetchedAt.replace("T", " ").replace("Z", " UTC")}</p>
       </div>
+
+      <SettlementLinks network={report.network} hashes={report.txHashes} />
 
       {report.alsoFoundOn.length > 0 ? (
         <p className="rounded-xl border border-warn/40 bg-warn-dim px-4 py-3 text-sm text-warn">
