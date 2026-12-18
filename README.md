@@ -1,5 +1,7 @@
 # On-Chain Trade Explainer
 
+**Live Demo:** [https://onchain-trade-explainer.vercel.app](https://onchain-trade-explainer.vercel.app)
+
 Paste a [CoW Protocol](https://cow.fi) **order UID** or a **settlement transaction hash** and read the trade in plain English.
 
 The app tells you what was swapped, whether the batch beat the signed limit, by how many tokens and what percent, which fees were charged, and how the batch auction kept the swap out of the public mempool. It runs against the public CoW order book. No API key, no wallet, no archive node.
