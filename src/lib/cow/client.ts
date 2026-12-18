@@ -1,10 +1,16 @@
 import { COW_API_BASE, NETWORKS, NETWORK_IDS, type NetworkChoice, type NetworkId } from "../networks";
 import { LookupError } from "../errors";
+import { noteCowRateLimit, paceCowRequest, readCowCache, rememberOrders, writeCowCache } from "./gate";
 import type { CompetitionSummary, CowOrder, CowTrade } from "./types";
 
 const USER_AGENT = "onchain-trade-explainer";
 
 async function cowGet(url: string, attempt = 0): Promise<{ status: number; json: unknown }> {
+  if (attempt === 0) {
+    const cached = readCowCache(url);
+    if (cached) return cached;
+  }
+  await paceCowRequest();
   let response: Response;
   try {
     response = await fetch(url, {
@@ -17,19 +23,23 @@ async function cowGet(url: string, attempt = 0): Promise<{ status: number; json:
     throw new LookupError(`Could not reach the CoW Protocol API (${reason}).`, 502);
   }
 
-  if (response.status === 429 && attempt < 4) {
+  if (response.status === 429 && attempt < 1) {
+    noteCowRateLimit(1_500);
     await response.arrayBuffer().catch(() => undefined);
-    await new Promise((resolve) => setTimeout(resolve, 1100 * (attempt + 1)));
     return cowGet(url, attempt + 1);
   }
 
   const text = await response.text();
-  if (!text) return { status: response.status, json: null };
-  try {
-    return { status: response.status, json: JSON.parse(text) as unknown };
-  } catch {
-    throw new LookupError(`The CoW Protocol API returned a non-JSON response (${response.status}).`, 502);
+  let json: unknown = null;
+  if (text) {
+    try {
+      json = JSON.parse(text) as unknown;
+    } catch {
+      throw new LookupError(`The CoW Protocol API returned a non-JSON response (${response.status}).`, 502);
+    }
   }
+  if (response.status === 200) writeCowCache(url, 200, json);
+  return { status: response.status, json };
 }
 
 function assertOk(status: number, what: string): void {
@@ -70,6 +80,7 @@ export async function fetchOrdersByTx(network: NetworkId, txHash: string): Promi
   if (!Array.isArray(json) || !json.every(isOrder)) {
     throw new LookupError("The CoW Protocol API returned an unexpected settlement payload.", 502);
   }
+  rememberOrders(network, json);
   return json;
 }
 

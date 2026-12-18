@@ -1,10 +1,20 @@
 # On-Chain Trade Explainer
 
+**Live Demo:** [https://onchain-trade-explainer.vercel.app](https://onchain-trade-explainer.vercel.app)
+
 Paste a [CoW Protocol](https://cow.fi) **order UID** or a **settlement transaction hash** and read the trade in plain English.
 
 The app tells you what was swapped, whether the batch beat the signed limit, by how many tokens and what percent, which fees were charged, and how the batch auction kept the swap out of the public mempool. It runs against the public CoW order book. No API key, no wallet, no archive node.
 
 Ethereum Mainnet, Gnosis Chain, Arbitrum One, and Base are supported. One-click examples under the search bar are real mainnet settlements.
+
+## Live on-chain trades
+
+The home page has a **Live On-Chain Activity** feed for the network selected in the search bar. **All networks** shows Ethereum. Each row is a fill that just settled: the pair and amounts, how long ago, whether it was a single order or part of a larger batch, and a shortened settlement hash. Click a row and the page explains that order in plain English. The address bar becomes `/?network=mainnet&q=0x…`, so the explanation is shareable.
+
+`GET /api/live-trades?network=mainnet` builds the feed. The CoW trades API cannot list recent fills without an owner or an order UID, so the route reads `Trade` logs from the settlement contract [`0x9008D19f58AAbD9eD0D60971565AA8510560ab41`](https://etherscan.io/address/0x9008D19f58AAbD9eD0D60971565AA8510560ab41) through public JSON-RPC endpoints. No API key and no archive node. It keeps the 12 most recent fills (pass `limit` from 8 to 15), resolves token symbols the same way the explainer does, and asks the public order book `GET /api/v1/transactions/{txHash}/orders` for the signed limit so it can show surplus. If the order book has not indexed a settlement yet, the row still shows the on-chain amounts and leaves surplus empty.
+
+Results stay in an in-process cache for about 20 seconds, and the response sends `cache-control: public, max-age=15, s-maxage=20`, so a burst of refreshes does not hammer public RPCs. Order-book calls are paced under that API's 10 requests per second. Clicking a row reuses the order from that read instead of starting another burst. The page can refresh the feed every 30 seconds, or you can refresh it by hand. Friendly network names work here too: `ethereum`, `gnosis`, `arbitrum`, `base`. `RPC_URL_*` overrides are tried before the built-in endpoints. A failed refresh keeps the last good payload for a few minutes instead of blanking the feed.
 
 ## Why intent-based execution matters
 
@@ -20,16 +30,17 @@ That surplus is the number this app exists to make obvious. A raw order-book pay
 
 **Analysts.** Paste a settlement hash instead of an order. The page lists every user order in that transaction, the auction id, how many solvers bid, and which solver won. That is the batch. It is the difference between "this address swapped" and "this address was cleared together with these other intents."
 
-**Developers.** The deterministic explainer is a pure function of the order, its trades, and token decimals. Unit tests lock the surplus math. `GET /api/trade` returns the same JSON the page renders, including the unmodified order-book payload in a collapsible inspector. `POST /api/explain` optionally asks a model to narrate those figures. Shareable links are just `?network=mainnet&q=0x…`.
+**Developers.** The deterministic explainer is a pure function of the order, its trades, and token decimals. Unit tests lock the surplus math. `GET /api/trade` returns the same JSON the page renders, including the unmodified order-book payload in a collapsible inspector. `GET /api/live-trades` returns the latest settled fills for one network. `POST /api/explain` optionally asks a model to narrate those figures. Shareable links are just `?network=mainnet&q=0x…`.
 
 ## How to use it
 
-1. Open the app (`npm run dev`, or the deployed URL).
+1. Open the app (`npm run dev`, or the [live demo](https://onchain-trade-explainer.vercel.app)).
 2. Choose a network, or leave **All networks** selected and the app will look on Ethereum, Gnosis, Arbitrum, and Base.
 3. Paste one of the two inputs below, or click an example. Examples are pinned mainnet trades, so they keep resolving.
-4. Read the headline, the surplus stat, and the four sections: what was traded, execution versus the limit, fees and gas, batch auction and MEV.
-5. Open **Raw order book JSON** if you want the API payload the explanation was built from.
-6. Copy the link. It looks like `/?network=mainnet&q=0x…` and reloads the same explanation.
+4. Or click a row in **Live On-Chain Activity**. The page explains that order and updates the URL to `/?network=mainnet&q=0x…`.
+5. Read the headline, the surplus stat, and the four sections: what was traded, execution versus the limit, fees and gas, batch auction and MEV.
+6. Open **Raw order book JSON** if you want the API payload the explanation was built from.
+7. Copy the link. It looks like `/?network=mainnet&q=0x…` and reloads the same explanation.
 
 ### Supported inputs
 
@@ -67,11 +78,16 @@ flowchart TD
   user[Browser] --> page[Server page]
   user --> tradeApi["GET /api/trade"]
   user --> explainApi["POST /api/explain"]
+  user --> liveApi["GET /api/live-trades"]
   page --> report[Report builder]
   tradeApi --> report
   explainApi --> report
+  liveApi --> logs[Settlement Trade logs]
+  logs --> rpc[Public chain RPC]
+  liveApi --> cow[CoW order book API]
+  liveApi --> tokens[Token resolver]
   report --> detect[Input detection]
-  report --> cow[CoW order book API]
+  report --> cow
   report --> tokens[Token resolver]
   tokens --> known[Known token list]
   tokens --> lists[CoW and Uniswap token lists]
@@ -95,7 +111,9 @@ The browser never talks to CoW, an RPC, or a model directly. Both the first pain
 | `src/lib/explain/engine.ts` | Turn a normalized order into the headline, badges, stats, and prose. No network calls. |
 | `src/lib/report.ts` | Wire detection, fetching, token resolution, and the engine into one JSON report. |
 | `src/lib/ai.ts` | Optional narration. Returns a clear "no key" result when nothing is configured. |
+| `src/lib/live/` | Recent settlement `Trade` logs, decoded and enriched into the live feed. |
 | `src/app/api/trade/route.ts` | `GET /api/trade?network=&q=` |
+| `src/app/api/live-trades/route.ts` | `GET /api/live-trades?network=&limit=` |
 | `src/app/api/explain/route.ts` | `GET` reports whether a model is configured. `POST` writes the narrative. |
 
 ### How a number is produced
@@ -183,7 +201,7 @@ Built-in RPCs, used in order when the override is empty:
 
 ## Testing
 
-Unit tests cover input detection, amount and price formatting, surplus and quote math, app-data parsing, ABI string decoding, and the deterministic explainer against the real WETH/USDT and USDC/WETH figures.
+Unit tests cover input detection, amount and price formatting, surplus and quote math, app-data parsing, ABI string decoding, settlement `Trade` log decoding, the live-trades request parser, and the deterministic explainer against the real WETH/USDT and USDC/WETH figures.
 
 ```bash
 npm test
@@ -206,11 +224,12 @@ The app is a standard Next.js App Router project and deploys on Vercel with no e
 2. Leave the environment variables empty for the deterministic explainer, or set `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` (and RPC overrides if a public endpoint is blocked from the region).
 3. Deploy. `npm run build` is the build command Vercel infers from `package.json`.
 
-No database, no cron, no private RPC. Responses are uncached (`cache-control: no-store`, and the page is dynamic) so a shared link always re-reads the order book.
+No database, no cron, no private RPC. The page and `GET /api/trade` are uncached (`cache-control: no-store`, and the page is dynamic) so a shared link always re-reads the order book. `GET /api/live-trades` is the exception: it keeps an in-process cache for about 20 seconds and sends a short `cache-control` header so public RPCs are not queried on every poll.
 
 ## Limitations
 
-- The public order book is the source of truth. If CoW has not indexed a settlement yet, the app cannot explain it.
+- The public order book is the source of truth for an explanation. If CoW has not indexed a settlement yet, the app cannot explain it. The live feed can still list that fill from the settlement log, without a surplus figure, until the order book catches up.
+- The live feed depends on public `eth_getLogs`. A rate-limited endpoint is skipped for the next one. If every endpoint fails, the feed shows the last cached read or an error. The explainer itself still works.
 - Solver competition data is best-effort. Older or fast-path settlements sometimes have no `v2` record, and the MEV section says so.
 - Token decimals that survive neither a token list nor an RPC are assumed to be 18, and the explanation says they are unverified.
 - The model is instructed not to invent figures. Treat the narrative as prose over the stats, and the stats as the figures.
