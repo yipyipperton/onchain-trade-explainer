@@ -21,6 +21,7 @@ function BadgeList({ badges }: { badges: Badge[] }) {
 }
 
 function StatGrid({ stats }: { stats: Stat[] }) {
+  if (!stats.length) return null;
   return (
     <dl className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 md:grid-cols-3">
       {stats.map((stat) => (
@@ -39,11 +40,12 @@ function StatGrid({ stats }: { stats: Stat[] }) {
 function ExplanationBody({ explanation }: { explanation: Explanation }) {
   return (
     <div className="space-y-5">
-      <div>
+      <div className="space-y-2.5">
         <h3 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{explanation.headline}</h3>
-        <p className="mt-2 text-sm leading-6 text-muted">{explanation.lede}</p>
+        <BadgeList badges={explanation.badges} />
       </div>
-      <BadgeList badges={explanation.badges} />
+      <StatGrid stats={explanation.stats} />
+      <p className="text-sm leading-6 text-muted">{explanation.lede}</p>
       {explanation.takeaways.length > 0 ? (
         <ul className="space-y-2 rounded-xl border border-line bg-card-2 px-4 py-3">
           {explanation.takeaways.map((item) => (
@@ -54,7 +56,6 @@ function ExplanationBody({ explanation }: { explanation: Explanation }) {
           ))}
         </ul>
       ) : null}
-      <StatGrid stats={explanation.stats} />
       <div className="space-y-4">
         {explanation.sections.map((section) => (
           <section key={section.id} className="border-t border-line pt-4">
