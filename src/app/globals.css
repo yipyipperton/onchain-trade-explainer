@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --color-bg: #070b12;
+  --color-card: #101826;
+  --color-card-2: #0c1320;
+  --color-line: #24344c;
+  --color-ink: #e8eefc;
+  --color-muted: #93a1bd;
+  --color-faint: #6d7c98;
+  --color-good: #3ddc97;
+  --color-good-dim: #12382c;
+  --color-warn: #f0c36a;
+  --color-warn-dim: #3a2e14;
+  --color-bad: #ff7b7b;
+  --color-bad-dim: #3a171c;
+  --color-accent: #9db6ff;
+  --color-accent-dim: #18233d;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100%;
+  background:
+    radial-gradient(1000px 480px at 100% -10%, rgba(157, 182, 255, 0.16), transparent 50%),
+    radial-gradient(780px 420px at -10% 0%, rgba(61, 220, 151, 0.09), transparent 46%),
+    var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: #2a3d6e;
+  color: #fff;
+}
+
+details > summary {
+  list-style: none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
