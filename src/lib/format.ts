@@ -84,6 +84,22 @@ export function formatInteger(value: number | bigint): string {
   return groupInteger(value.toString());
 }
 
+/** Short relative time for a feed row: "just now", "45s ago", "2m ago", "3h ago". */
+export function formatTimeAgo(iso: string | null | undefined, now = Date.now()): string {
+  if (!iso) return "—";
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "—";
+  const seconds = Math.max(0, Math.round((now - then) / 1000));
+  if (seconds < 10) return "just now";
+  if (seconds < 60) return `${seconds}s ago`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
 export function formatTimestamp(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { LiveFeed } from "@/components/LiveFeed";
 import { ReportView } from "@/components/ReportView";
 import { detectQuery } from "@/lib/detect";
 import { EXAMPLES } from "@/lib/examples";
@@ -47,6 +48,13 @@ export function ExplainerApp({
   const [ai, setAi] = useState<AiResult | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const scrollPending = useRef(false);
+
+  useEffect(() => {
+    if (!scrollPending.current || !report) return;
+    scrollPending.current = false;
+    document.getElementById("explanation")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [report]);
 
   async function load(nextQuery: string, nextNetwork: NetworkChoice) {
     const detection = detectQuery(nextQuery);
@@ -215,6 +223,17 @@ export function ExplainerApp({
           ))}
         </div>
 
+        <LiveFeed
+          network={network}
+          activeQuery={query}
+          onSelect={(nextQuery, nextNetwork) => {
+            scrollPending.current = true;
+            setQuery(nextQuery);
+            setNetwork(nextNetwork);
+            void load(nextQuery, nextNetwork);
+          }}
+        />
+
         <div aria-live="polite">
           {error ? (
             <p role="alert" className="mt-4 rounded-xl border border-bad/40 bg-bad-dim px-4 py-3 text-sm text-bad">
@@ -225,15 +244,17 @@ export function ExplainerApp({
         </div>
 
         {report ? (
-          <ReportView
-            report={report}
-            aiAvailable={aiAvailable}
-            aiProvider={aiProvider}
-            aiModel={aiModel}
-            ai={ai}
-            aiLoading={aiLoading}
-            onAi={() => void onAi()}
-          />
+          <div id="explanation">
+            <ReportView
+              report={report}
+              aiAvailable={aiAvailable}
+              aiProvider={aiProvider}
+              aiModel={aiModel}
+              ai={ai}
+              aiLoading={aiLoading}
+              onAi={() => void onAi()}
+            />
+          </div>
         ) : (
           <section className="mt-10 grid gap-3 sm:grid-cols-3">
             {FEATURES.map((feature) => (
