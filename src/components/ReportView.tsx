@@ -176,7 +176,7 @@ export function ReportView({
         <p className="font-mono text-[11px] text-faint">Fetched {report.fetchedAt.replace("T", " ").replace("Z", " UTC")}</p>
       </div>
 
-      <SettlementLinks network={report.network} hashes={report.txHashes} />
+      <SettlementLinks network={report.network} hashes={report.settlement.txHashes} />
 
       {report.alsoFoundOn.length > 0 ? (
         <p className="rounded-xl border border-warn/40 bg-warn-dim px-4 py-3 text-sm text-warn">
