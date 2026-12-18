@@ -45,6 +45,7 @@ export function ExplainerApp({
   const [report, setReport] = useState<TradeReport | null>(initialReport);
   const [error, setError] = useState<string | null>(initialError);
   const [loading, setLoading] = useState(false);
+  const [searchExpanded, setSearchExpanded] = useState(false);
   const [ai, setAi] = useState<AiResult | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -76,6 +77,7 @@ export function ExplainerApp({
       const body = (await response.json()) as TradeReport & { error?: string };
       if (!response.ok) throw new Error(body.error || `Lookup failed (${response.status}).`);
       setReport(body);
+      setSearchExpanded(false);
       setNetwork(body.network);
       setQuery(body.query);
       const share = `/?network=${body.network}&q=${body.query}`;
@@ -127,7 +129,7 @@ export function ExplainerApp({
 
   return (
     <div className="trade-shell">
-      <a className="trade-skip" href="#trade-search">Skip to trade lookup</a>
+      <a className="trade-skip" href="#trade-lookup">Skip to trade lookup</a>
       <header className="trade-header">
         <div className="trade-brand">
           <span className="trade-brand-mark" aria-hidden="true">
@@ -146,7 +148,7 @@ export function ExplainerApp({
         </button>
       </header>
 
-      <main className="min-w-0 flex-1 pb-12">
+      <main className="trade-main min-w-0 flex-1 pb-12" data-has-report={Boolean(report)}>
         <section className="trade-hero" aria-labelledby="hero-title" data-compact={Boolean(report)}>
           <div className="trade-hero-copy">
             <p className="trade-eyebrow"><span aria-hidden="true"/> CoW Protocol trade explorer</p>
@@ -175,56 +177,72 @@ export function ExplainerApp({
           ) : null}
         </section>
 
-        <form
-          id="trade-search" className="trade-search" aria-label="Trade lookup" aria-busy={loading}
-          onSubmit={(event) => {
-            event.preventDefault();
-            scrollPending.current = true;
-            void load(query, network);
-          }}
-        >
-          <div className="trade-fields">
-            <label className="trade-field">
-              <span id="trade-network-label">Network</span>
-              <select
-                aria-labelledby="trade-network-label"
-                value={network}
-                onChange={(event) => setNetwork(event.target.value as NetworkChoice)}
-                className="trade-input"
-              >
-                <option value="auto">All networks</option>
-                {NETWORK_LIST.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="trade-field">
-              <span>Order UID or settlement hash</span>
-              <input
-                data-testid="search-input"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Paste UID or hash"
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? "trade-error" : undefined}
-                spellCheck={false}
-                autoCapitalize="off"
-                autoCorrect="off"
-                className="trade-input font-mono"
-              />
-            </label>
+        <div id="trade-lookup" className="trade-lookup" tabIndex={-1}>
+          {report ? (
             <button
-              data-testid="explain-button"
-              type="submit"
-              disabled={loading}
-              className="trade-submit"
+              className="trade-control trade-lookup-toggle"
+              type="button"
+              aria-expanded={searchExpanded}
+              aria-controls="trade-search"
+              onClick={() => setSearchExpanded((expanded) => !expanded)}
             >
-              {loading ? "Looking up…" : <><span>Explain trade</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></>}
+              <span>{searchExpanded ? "Hide search" : "Look up another trade"}</span>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                <path d={searchExpanded ? "M5 12h14" : "M5 12h14m-7-7v14"} />
+              </svg>
             </button>
-          </div>
-        </form>
+          ) : null}
+          <form
+            id="trade-search" className="trade-search" data-mobile-collapsed={Boolean(report) && !searchExpanded} aria-label="Trade lookup" aria-busy={loading}
+            onSubmit={(event) => {
+              event.preventDefault();
+              scrollPending.current = true;
+              void load(query, network);
+            }}
+          >
+            <div className="trade-fields">
+              <label className="trade-field">
+                <span id="trade-network-label">Network</span>
+                <select
+                  aria-labelledby="trade-network-label"
+                  value={network}
+                  onChange={(event) => setNetwork(event.target.value as NetworkChoice)}
+                  className="trade-input"
+                >
+                  <option value="auto">All networks</option>
+                  {NETWORK_LIST.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="trade-field">
+                <span>Order UID or settlement hash</span>
+                <input
+                  data-testid="search-input"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Paste UID or hash"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "trade-error" : undefined}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  className="trade-input font-mono"
+                />
+              </label>
+              <button
+                data-testid="explain-button"
+                type="submit"
+                disabled={loading}
+                className="trade-submit"
+              >
+                {loading ? "Looking up…" : <><span>Explain trade</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></>}
+              </button>
+            </div>
+          </form>
+        </div>
 
         <div aria-live="polite">
           {error ? (

@@ -7,6 +7,7 @@ import { NETWORKS, type NetworkChoice, type NetworkId } from "@/lib/networks";
 
 const AUTO_REFRESH_MS = 30_000;
 const CLOCK_MS = 10_000;
+const MOBILE_VISIBLE_TRADES = 4;
 
 function feedNetwork(network: NetworkChoice): NetworkId {
   return network === "auto" ? "mainnet" : network;
@@ -35,6 +36,7 @@ export function LiveFeed({
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<"loading" | "refreshing" | "ready">("loading");
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [expandedNetwork, setExpandedNetwork] = useState<NetworkId | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [refreshKey, setRefreshKey] = useState(0);
   const bypassNext = useRef(false);
@@ -101,6 +103,7 @@ export function LiveFeed({
   const config = NETWORKS[selected];
   const updated = formatTimestamp(fetchedAt);
   const live = autoRefresh && !error && Boolean(fetchedAt);
+  const feedExpanded = expandedNetwork === selected;
 
   return (
     <section data-testid="live-feed" className="trade-feed mt-6 overflow-hidden rounded-2xl border border-line bg-card" aria-busy={phase !== "ready"}>
@@ -159,12 +162,12 @@ export function LiveFeed({
       ) : null}
 
       {trades.length > 0 ? (
-        <ul className="trade-feed-list max-h-[28rem] overflow-y-auto" aria-label="Recent settlements">
-          {trades.map((trade) => {
+        <ul id="recent-settlements" className="trade-feed-list" data-expanded={feedExpanded} aria-label="Recent settlements">
+          {trades.map((trade, index) => {
             const active = activeQuery.trim().toLowerCase() === trade.orderUid.toLowerCase();
             const when = formatTimeAgo(trade.timestamp, now);
             return (
-              <li key={`${trade.txHash}-${trade.logIndex}`}>
+              <li key={`${trade.txHash}-${trade.logIndex}`} data-mobile-extra={index >= MOBILE_VISIBLE_TRADES}>
                 <button
                   type="button"
                   data-testid="live-trade"
@@ -204,6 +207,19 @@ export function LiveFeed({
             );
           })}
         </ul>
+      ) : null}
+      {trades.length > MOBILE_VISIBLE_TRADES ? (
+        <div className="trade-feed-more border-t border-line p-2.5">
+          <button
+            type="button"
+            aria-controls="recent-settlements"
+            aria-expanded={feedExpanded}
+            className="trade-control w-full"
+            onClick={() => setExpandedNetwork(feedExpanded ? null : selected)}
+          >
+            {feedExpanded ? "Show fewer trades" : `Show all ${trades.length} recent trades`}
+          </button>
+        </div>
       ) : null}
     </section>
   );
